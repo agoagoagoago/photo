@@ -1,0 +1,2131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#6366f1">
+    <title>Photo Collage Maker - Create Stunning Social Media Collages</title>
+
+    <style>
+        /* CSS Variables for theming */
+        :root {
+            --accent: #6366f1;
+            --accent-dark: #4f46e5;
+            --background: #ffffff;
+            --surface: #f8fafc;
+            --surface-2: #f1f5f9;
+            --border: #e2e8f0;
+            --text: #0f172a;
+            --text-secondary: #64748b;
+            --text-muted: #94a3b8;
+            --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+            --radius: 0.75rem;
+            --radius-sm: 0.5rem;
+            --radius-lg: 1rem;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --background: #020617;
+                --surface: #0f172a;
+                --surface-2: #1e293b;
+                --border: #334155;
+                --text: #f8fafc;
+                --text-secondary: #cbd5e1;
+                --text-muted: #94a3b8;
+            }
+        }
+
+        [data-theme="dark"] {
+            --background: #020617;
+            --surface: #0f172a;
+            --surface-2: #1e293b;
+            --border: #334155;
+            --text: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+        }
+
+        /* Reset and base styles */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            font-size: 16px;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--background);
+            color: var(--text);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Layout */
+        .app {
+            display: grid;
+            grid-template-columns: 320px 1fr 320px;
+            grid-template-rows: auto 1fr;
+            height: 100vh;
+            gap: 1rem;
+            padding: 1rem;
+        }
+
+        .header {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            background: var(--surface);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .theme-toggle {
+            background: none;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 0.5rem;
+            cursor: pointer;
+            color: var(--text);
+            transition: all 0.2s;
+        }
+
+        .theme-toggle:hover {
+            background: var(--surface-2);
+        }
+
+        .sidebar {
+            background: var(--surface);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            overflow-y: auto;
+            max-height: calc(100vh - 140px);
+        }
+
+        .main-canvas {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: var(--surface);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 2rem;
+            position: relative;
+        }
+
+        .canvas-container {
+            position: relative;
+            border: 2px dashed var(--border);
+            border-radius: var(--radius);
+            background: var(--surface-2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 400px;
+            width: 100%;
+            max-width: 600px;
+            transition: all 0.2s;
+        }
+
+        .canvas-container.has-images {
+            border: none;
+            background: transparent;
+        }
+
+        #preview-canvas {
+            max-width: 100%;
+            max-height: 70vh;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-lg);
+        }
+
+        /* Panel styles */
+        .panel {
+            padding: 1rem;
+        }
+
+        .panel-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .section-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.75rem;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .control-row {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        /* Form controls */
+        .btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: var(--radius-sm);
+            padding: 0.75rem 1rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            justify-content: center;
+        }
+
+        .btn:hover {
+            background: var(--accent-dark);
+            transform: translateY(-1px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn.btn-secondary {
+            background: var(--surface-2);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn.btn-secondary:hover {
+            background: var(--border);
+        }
+
+        .btn.btn-sm {
+            padding: 0.5rem 0.75rem;
+            font-size: 0.75rem;
+        }
+
+        .input {
+            background: var(--background);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 0.75rem;
+            font-size: 0.875rem;
+            color: var(--text);
+            transition: all 0.2s;
+            width: 100%;
+        }
+
+        .input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgb(99 102 241 / 0.1);
+        }
+
+        .slider {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: var(--surface-2);
+            outline: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            box-shadow: var(--shadow);
+        }
+
+        .slider::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            border: none;
+            box-shadow: var(--shadow);
+        }
+
+        .select {
+            background: var(--background);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 0.75rem;
+            font-size: 0.875rem;
+            color: var(--text);
+            cursor: pointer;
+            width: 100%;
+        }
+
+        /* Layout templates */
+        .layout-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .layout-option {
+            aspect-ratio: 1;
+            background: var(--surface-2);
+            border: 2px solid var(--border);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .layout-option:hover {
+            border-color: var(--accent);
+        }
+
+        .layout-option.active {
+            border-color: var(--accent);
+            background: rgb(99 102 241 / 0.1);
+        }
+
+        /* Magic variations */
+        .magic-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0.5rem;
+        }
+
+        .magic-variation {
+            background: var(--surface-2);
+            border: 2px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .magic-variation:hover {
+            border-color: var(--accent);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .magic-variation.active {
+            border-color: var(--accent);
+            background: rgb(99 102 241 / 0.1);
+        }
+
+        .magic-variation-name {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text);
+        }
+
+        .magic-variation-desc {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .magic-variation-preview {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 2px;
+            margin-top: 0.5rem;
+        }
+
+        .magic-preview-box {
+            width: 12px;
+            height: 12px;
+            background: var(--accent);
+            border-radius: 2px;
+            opacity: 0.7;
+        }
+
+        /* Photo thumbnails */
+        .photo-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .photo-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.5rem;
+            background: var(--surface-2);
+            border-radius: var(--radius-sm);
+            cursor: grab;
+        }
+
+        .photo-item:active {
+            cursor: grabbing;
+        }
+
+        .photo-thumb {
+            width: 40px;
+            height: 40px;
+            object-fit: cover;
+            border-radius: 4px;
+        }
+
+        .photo-name {
+            flex: 1;
+            font-size: 0.875rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .photo-remove {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 0.25rem;
+            border-radius: 4px;
+        }
+
+        .photo-remove:hover {
+            color: #ef4444;
+            background: rgb(239 68 68 / 0.1);
+        }
+
+        /* Drop zone */
+        .drop-zone {
+            border: 2px dashed var(--border);
+            border-radius: var(--radius);
+            padding: 2rem;
+            text-align: center;
+            transition: all 0.2s;
+            margin-bottom: 1rem;
+        }
+
+        .drop-zone.drag-over {
+            border-color: var(--accent);
+            background: rgb(99 102 241 / 0.05);
+        }
+
+        .drop-zone-text {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+            margin-bottom: 1rem;
+        }
+
+        /* Aspect ratio buttons */
+        .aspect-buttons {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .aspect-btn {
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 0.75rem 0.5rem;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .aspect-btn:hover {
+            border-color: var(--accent);
+        }
+
+        .aspect-btn.active {
+            border-color: var(--accent);
+            background: rgb(99 102 241 / 0.1);
+        }
+
+        /* Color picker */
+        .color-input {
+            width: 40px;
+            height: 40px;
+            border: none;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+        }
+
+        /* Responsive design */
+        @media (max-width: 1024px) {
+            .app {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto auto 1fr auto;
+                gap: 0.5rem;
+                padding: 0.5rem;
+            }
+
+            .sidebar {
+                max-height: none;
+                height: auto;
+            }
+
+            .main-canvas {
+                order: -1;
+                padding: 1rem;
+            }
+
+            .panel {
+                padding: 0.75rem;
+            }
+
+            .canvas-container {
+                min-height: 300px;
+            }
+        }
+
+        /* Help section */
+        .help-section {
+            background: var(--surface-2);
+            border-radius: var(--radius);
+            padding: 1rem;
+            margin-top: 1rem;
+            font-size: 0.875rem;
+            line-height: 1.5;
+        }
+
+        .help-title {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .help-list {
+            list-style: none;
+        }
+
+        .help-list li {
+            margin-bottom: 0.25rem;
+            padding-left: 1rem;
+            position: relative;
+        }
+
+        .help-list li:before {
+            content: "•";
+            color: var(--accent);
+            position: absolute;
+            left: 0;
+        }
+
+        /* Keyboard shortcuts */
+        .shortcuts {
+            font-family: monospace;
+            font-size: 0.75rem;
+            background: var(--surface-2);
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            color: var(--text-secondary);
+        }
+
+        /* Focus styles for accessibility */
+        button:focus,
+        input:focus,
+        select:focus {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        /* Loading states */
+        .loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        /* Toast notifications */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1rem;
+            box-shadow: var(--shadow-lg);
+            z-index: 1000;
+            animation: slideIn 0.3s ease-out;
+            max-width: 300px;
+        }
+
+        .toast.success {
+            border-left: 4px solid #10b981;
+        }
+
+        .toast.error {
+            border-left: 4px solid #ef4444;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* SVG icons */
+        .icon {
+            width: 16px;
+            height: 16px;
+            fill: currentColor;
+        }
+
+        .icon-lg {
+            width: 24px;
+            height: 24px;
+        }
+    </style>
+</head>
+<body>
+    <div class="app" id="app">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <svg class="icon-lg" viewBox="0 0 24 24">
+                    <path d="M4 4h7v7H4V4zm0 9h7v7H4v-7zm9-9h7v7h-7V4zm0 9h7v7h-7v-7z"/>
+                </svg>
+                Photo Collage Maker
+            </div>
+            <button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                </svg>
+            </button>
+        </header>
+
+        <!-- Left Sidebar - Upload & Photos -->
+        <aside class="sidebar" id="left-panel">
+            <div class="panel">
+                <div class="panel-section">
+                    <h3 class="section-title">Upload Photos</h3>
+                    <div class="drop-zone" id="drop-zone">
+                        <div class="drop-zone-text">
+                            Drag and drop photos here<br>
+                            or click to browse
+                        </div>
+                        <input type="file" id="file-input" multiple accept="image/*" style="display: none;">
+                        <button class="btn" onclick="document.getElementById('file-input').click()">
+                            <svg class="icon" viewBox="0 0 24 24">
+                                <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+                                <circle cx="12" cy="13" r="3"/>
+                            </svg>
+                            Browse Files
+                        </button>
+                    </div>
+                    <div class="photo-list" id="photo-list"></div>
+                </div>
+
+                <div class="panel-section">
+                    <h3 class="section-title">Canvas Size</h3>
+                    <div class="aspect-buttons" id="aspect-buttons">
+                        <button class="aspect-btn active" data-preset="instagram-square">
+                            Instagram<br>Square
+                        </button>
+                        <button class="aspect-btn" data-preset="instagram-portrait">
+                            Instagram<br>Portrait
+                        </button>
+                        <button class="aspect-btn" data-preset="instagram-story">
+                            Instagram<br>Story
+                        </button>
+                        <button class="aspect-btn" data-preset="linkedin-post">
+                            LinkedIn<br>Post
+                        </button>
+                        <button class="aspect-btn" data-preset="facebook-post">
+                            Facebook<br>Post
+                        </button>
+                        <button class="aspect-btn" data-preset="tiktok">
+                            TikTok<br>Video
+                        </button>
+                    </div>
+                    <div class="control-row">
+                        <input type="number" class="input" id="canvas-width" placeholder="Width" value="1080">
+                        <span>×</span>
+                        <input type="number" class="input" id="canvas-height" placeholder="Height" value="1080">
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h3 class="section-title">Actions</h3>
+                    <div class="control-group">
+                        <button class="btn btn-secondary" id="undo-btn">
+                            <svg class="icon" viewBox="0 0 24 24">
+                                <path d="M3 7v6h6"/>
+                                <path d="m21 17-9-9 9-9"/>
+                                <path d="M9 20.1A9 9 0 1 1 4 12l5 0"/>
+                            </svg>
+                            Undo <span class="shortcuts">Ctrl+Z</span>
+                        </button>
+                        <button class="btn btn-secondary" id="redo-btn">
+                            <svg class="icon" viewBox="0 0 24 24">
+                                <path d="M21 7v6h-6"/>
+                                <path d="m3 17 9-9-9-9"/>
+                                <path d="M15 20.1A9 9 0 1 0 20 12l-5 0"/>
+                            </svg>
+                            Redo <span class="shortcuts">Shift+Ctrl+Z</span>
+                        </button>
+                        <button class="btn btn-secondary" id="reset-btn">
+                            <svg class="icon" viewBox="0 0 24 24">
+                                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                                <path d="M3 3v5h5"/>
+                            </svg>
+                            Start Over Again
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Canvas Area -->
+        <main class="main-canvas">
+            <div class="canvas-container" id="canvas-container">
+                <canvas id="preview-canvas"></canvas>
+            </div>
+        </main>
+
+        <!-- Right Sidebar - Layout & Style -->
+        <aside class="sidebar" id="right-panel">
+            <div class="panel">
+                <div class="panel-section">
+                    <h3 class="section-title">Layout Templates</h3>
+                    <button class="btn" id="magic-btn" style="width: 100%; margin-bottom: 1rem;">
+                        <svg class="icon" viewBox="0 0 24 24">
+                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                        </svg>
+                        ✨ Magic Auto-Design
+                    </button>
+                    <div class="layout-grid" id="layout-grid">
+                        <div class="layout-option active" data-layout="single">1</div>
+                        <div class="layout-option" data-layout="split-h">2H</div>
+                        <div class="layout-option" data-layout="split-v">2V</div>
+                        <div class="layout-option" data-layout="grid-2x2">2×2</div>
+                        <div class="layout-option" data-layout="grid-3x3">3×3</div>
+                        <div class="layout-option" data-layout="magazine">MAG</div>
+                    </div>
+                    <div id="magic-variations" style="display: none;">
+                        <h4 class="section-title" style="margin-top: 1rem;">Magic Variations</h4>
+                        <div class="magic-grid" id="magic-options"></div>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h3 class="section-title">Layout Settings</h3>
+                    <div class="control-group">
+                        <label>Spacing: <span id="spacing-value">24</span>px</label>
+                        <input type="range" class="slider" id="spacing-slider" min="0" max="100" value="24">
+
+                        <label>Corner Radius: <span id="radius-value">20</span>px</label>
+                        <input type="range" class="slider" id="radius-slider" min="0" max="50" value="20">
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h3 class="section-title">Background</h3>
+                    <div class="control-group">
+                        <div class="control-row">
+                            <label>Color:</label>
+                            <input type="color" class="color-input" id="bg-color" value="#f8fafc">
+                        </div>
+                        <div class="control-row">
+                            <label>Gradient:</label>
+                            <select class="select" id="bg-gradient">
+                                <option value="none">None</option>
+                                <option value="linear">Linear</option>
+                                <option value="radial">Radial</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h3 class="section-title">Photo Adjustments</h3>
+                    <div class="control-group">
+                        <label>Brightness: <span id="brightness-value">100</span>%</label>
+                        <input type="range" class="slider" id="brightness-slider" min="0" max="200" value="100">
+
+                        <label>Contrast: <span id="contrast-value">100</span>%</label>
+                        <input type="range" class="slider" id="contrast-slider" min="0" max="200" value="100">
+
+                        <label>Saturation: <span id="saturation-value">100</span>%</label>
+                        <input type="range" class="slider" id="saturation-slider" min="0" max="200" value="100">
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h3 class="section-title">Text & Branding</h3>
+                    <div class="control-group">
+                        <button class="btn btn-secondary" id="add-text-btn">
+                            <svg class="icon" viewBox="0 0 24 24">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                <polyline points="14,2 14,8 20,8"/>
+                                <line x1="16" y1="13" x2="8" y2="13"/>
+                                <line x1="16" y1="17" x2="8" y2="17"/>
+                            </svg>
+                            Add Text
+                        </button>
+                        <input type="file" id="logo-input" accept="image/*" style="display: none;">
+                        <button class="btn btn-secondary" onclick="document.getElementById('logo-input').click()">
+                            <svg class="icon" viewBox="0 0 24 24">
+                                <rect x="3" y="3" width="18" height="18" rx="2"/>
+                                <circle cx="9" cy="9" r="2"/>
+                                <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+                            </svg>
+                            Add Logo
+                        </button>
+                    </div>
+                    <div id="text-controls" style="display: none;">
+                        <input type="text" class="input" id="text-content" placeholder="Enter text...">
+                        <div class="control-row">
+                            <select class="select" id="font-family">
+                                <option value="Arial, sans-serif">Arial</option>
+                                <option value="Georgia, serif">Georgia</option>
+                                <option value="Times, serif">Times</option>
+                                <option value="Impact, sans-serif">Impact</option>
+                            </select>
+                            <input type="color" class="color-input" id="text-color" value="#000000">
+                        </div>
+                        <label>Size: <span id="text-size-value">24</span>px</label>
+                        <input type="range" class="slider" id="text-size-slider" min="12" max="72" value="24">
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h3 class="section-title">Presets</h3>
+                    <div class="control-group">
+                        <button class="btn btn-secondary" id="save-preset-btn">
+                            <svg class="icon" viewBox="0 0 24 24">
+                                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                                <polyline points="17,21 17,13 7,13 7,21"/>
+                                <polyline points="7,3 7,8 15,8"/>
+                            </svg>
+                            Save Preset
+                        </button>
+                        <select class="select" id="preset-select">
+                            <option value="">Load Preset...</option>
+                        </select>
+                        <button class="btn btn-secondary" id="delete-preset-btn">
+                            <svg class="icon" viewBox="0 0 24 24">
+                                <polyline points="3,6 5,6 21,6"/>
+                                <path d="m19,6v14a2,2 0 0,1 -2,2H7a2,2 0 0,1 -2,-2V6m3,0V4a2,2 0 0,1 2,-2h4a2,2 0 0,1 2,2v2"/>
+                            </svg>
+                            Delete
+                        </button>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h3 class="section-title">Export</h3>
+                    <div class="control-group">
+                        <select class="select" id="export-format">
+                            <option value="png">PNG (Best Quality)</option>
+                            <option value="jpeg">JPEG (Smaller Size)</option>
+                            <option value="webp">WebP (Modern)</option>
+                        </select>
+                        <button class="btn" id="export-btn">
+                            <svg class="icon" viewBox="0 0 24 24">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="7,10 12,15 17,10"/>
+                                <line x1="12" y1="15" x2="12" y2="3"/>
+                            </svg>
+                            Download Collage
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Help Section -->
+                <div class="help-section">
+                    <div class="help-title">Quick Help</div>
+                    <ul class="help-list">
+                        <li>Drag photos to reorder them</li>
+                        <li>Click canvas to select elements</li>
+                        <li>Use keyboard shortcuts for faster editing</li>
+                        <li>Choose aspect ratios for different platforms</li>
+                        <li>Export in PNG for best quality</li>
+                    </ul>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        // Application state management
+        class CollageApp {
+            constructor() {
+                this.state = {
+                    photos: [],
+                    texts: [],
+                    logo: null,
+                    layout: 'single',
+                    canvasWidth: 1080,
+                    canvasHeight: 1080,
+                    spacing: 24,
+                    cornerRadius: 20,
+                    background: {
+                        color: '#f8fafc',
+                        gradient: 'none',
+                        gradientColor1: '#f8fafc',
+                        gradientColor2: '#e2e8f0'
+                    },
+                    adjustments: {
+                        brightness: 100,
+                        contrast: 100,
+                        saturation: 100
+                    },
+                    history: [],
+                    historyIndex: -1
+                };
+
+                this.canvas = document.getElementById('preview-canvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.isDark = false;
+
+                this.init();
+            }
+
+            init() {
+                this.setupEventListeners();
+                this.setupCanvas();
+                this.detectTheme();
+                this.render();
+            }
+
+            detectTheme() {
+                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                this.isDark = prefersDark;
+                document.documentElement.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
+            }
+
+            setupEventListeners() {
+                // File upload
+                const fileInput = document.getElementById('file-input');
+                const dropZone = document.getElementById('drop-zone');
+
+                fileInput.addEventListener('change', (e) => this.handleFiles(e.target.files));
+
+                dropZone.addEventListener('click', () => fileInput.click());
+                dropZone.addEventListener('dragover', this.handleDragOver.bind(this));
+                dropZone.addEventListener('dragleave', this.handleDragLeave.bind(this));
+                dropZone.addEventListener('drop', this.handleDrop.bind(this));
+
+                // Theme toggle
+                document.getElementById('theme-toggle').addEventListener('click', this.toggleTheme.bind(this));
+
+                // Canvas size controls
+                document.getElementById('canvas-width').addEventListener('input', this.updateCanvasSize.bind(this));
+                document.getElementById('canvas-height').addEventListener('input', this.updateCanvasSize.bind(this));
+
+                // Aspect ratio buttons
+                document.querySelectorAll('.aspect-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => this.setAspectRatio(e.target.dataset.preset));
+                });
+
+                // Layout templates
+                document.querySelectorAll('.layout-option').forEach(option => {
+                    option.addEventListener('click', (e) => this.setLayout(e.target.dataset.layout));
+                });
+
+                // Magic button
+                document.getElementById('magic-btn').addEventListener('click', this.generateMagicDesigns.bind(this));
+
+                // Controls
+                this.setupSliders();
+
+                // Background controls
+                document.getElementById('bg-color').addEventListener('input', this.updateBackground.bind(this));
+                document.getElementById('bg-gradient').addEventListener('change', this.updateBackground.bind(this));
+
+                // Export
+                document.getElementById('export-btn').addEventListener('click', this.exportCollage.bind(this));
+
+                // Undo/Redo
+                document.getElementById('undo-btn').addEventListener('click', this.undo.bind(this));
+                document.getElementById('redo-btn').addEventListener('click', this.redo.bind(this));
+                document.getElementById('reset-btn').addEventListener('click', this.resetToDefault.bind(this));
+
+                // Keyboard shortcuts
+                document.addEventListener('keydown', this.handleKeyboard.bind(this));
+
+                // Window resize
+                window.addEventListener('resize', this.handleResize.bind(this));
+
+                // Text and branding
+                document.getElementById('add-text-btn').addEventListener('click', this.addText.bind(this));
+                document.getElementById('logo-input').addEventListener('change', (e) => this.handleLogoUpload(e.target.files));
+                document.getElementById('text-content').addEventListener('input', this.updateText.bind(this));
+                document.getElementById('font-family').addEventListener('change', this.updateText.bind(this));
+                document.getElementById('text-color').addEventListener('input', this.updateText.bind(this));
+                document.getElementById('text-size-slider').addEventListener('input', this.updateText.bind(this));
+
+                // Presets
+                document.getElementById('save-preset-btn').addEventListener('click', this.savePreset.bind(this));
+                document.getElementById('preset-select').addEventListener('change', this.loadPreset.bind(this));
+                document.getElementById('delete-preset-btn').addEventListener('click', this.deletePreset.bind(this));
+
+                // Load presets on startup
+                this.loadPresetsList();
+            }
+
+            setupSliders() {
+                const sliders = [
+                    { id: 'spacing-slider', valueId: 'spacing-value', property: 'spacing', unit: 'px' },
+                    { id: 'radius-slider', valueId: 'radius-value', property: 'cornerRadius', unit: 'px' },
+                    { id: 'brightness-slider', valueId: 'brightness-value', property: ['adjustments', 'brightness'], unit: '%' },
+                    { id: 'contrast-slider', valueId: 'contrast-value', property: ['adjustments', 'contrast'], unit: '%' },
+                    { id: 'saturation-slider', valueId: 'saturation-value', property: ['adjustments', 'saturation'], unit: '%' }
+                ];
+
+                sliders.forEach(({ id, valueId, property, unit }) => {
+                    const slider = document.getElementById(id);
+                    const valueDisplay = document.getElementById(valueId);
+
+                    slider.addEventListener('input', (e) => {
+                        const value = parseInt(e.target.value);
+                        valueDisplay.textContent = value;
+
+                        if (Array.isArray(property)) {
+                            this.state[property[0]][property[1]] = value;
+                        } else {
+                            this.state[property] = value;
+                        }
+
+                        this.render();
+                    });
+                });
+            }
+
+            setupCanvas() {
+                this.updateCanvasSize();
+            }
+
+            updateCanvasSize() {
+                const width = parseInt(document.getElementById('canvas-width').value) || 1080;
+                const height = parseInt(document.getElementById('canvas-height').value) || 1080;
+
+                this.state.canvasWidth = width;
+                this.state.canvasHeight = height;
+
+                const dpr = window.devicePixelRatio || 1;
+                this.canvas.width = width * dpr;
+                this.canvas.height = height * dpr;
+                this.canvas.style.width = `${width}px`;
+                this.canvas.style.height = `${height}px`;
+                this.ctx.scale(dpr, dpr);
+
+                this.render();
+            }
+
+            handleFiles(files) {
+                Array.from(files).forEach(file => {
+                    if (file.type.startsWith('image/')) {
+                        this.loadImage(file);
+                    }
+                });
+            }
+
+            async loadImage(file) {
+                try {
+                    const reader = new FileReader();
+                    reader.onload = async (e) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            // Handle EXIF orientation (simplified)
+                            const photo = {
+                                id: Date.now() + Math.random(),
+                                file: file,
+                                img: img,
+                                name: file.name,
+                                width: img.width,
+                                height: img.height,
+                                x: 0,
+                                y: 0,
+                                scale: 1,
+                                rotation: 0
+                            };
+
+                            this.addPhoto(photo);
+                        };
+                        img.src = e.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                } catch (error) {
+                    console.error('Error loading image:', error);
+                    this.showToast('Error loading image: ' + file.name, 'error');
+                }
+            }
+
+            addPhoto(photo) {
+                this.saveState();
+                this.state.photos.push(photo);
+                this.updatePhotoList();
+                this.render();
+                this.updateCanvasContainer();
+            }
+
+            removePhoto(photoId) {
+                this.saveState();
+                this.state.photos = this.state.photos.filter(p => p.id !== photoId);
+                this.updatePhotoList();
+                this.render();
+                this.updateCanvasContainer();
+            }
+
+            updatePhotoList() {
+                const photoList = document.getElementById('photo-list');
+                photoList.innerHTML = '';
+
+                this.state.photos.forEach(photo => {
+                    const item = document.createElement('div');
+                    item.className = 'photo-item';
+                    item.draggable = true;
+
+                    // Create thumbnail canvas
+                    const thumbCanvas = document.createElement('canvas');
+                    thumbCanvas.width = 40;
+                    thumbCanvas.height = 40;
+                    thumbCanvas.className = 'photo-thumb';
+                    const thumbCtx = thumbCanvas.getContext('2d');
+
+                    // Draw thumbnail
+                    const scale = Math.max(40 / photo.width, 40 / photo.height);
+                    const width = photo.width * scale;
+                    const height = photo.height * scale;
+                    const x = (40 - width) / 2;
+                    const y = (40 - height) / 2;
+
+                    thumbCtx.drawImage(photo.img, x, y, width, height);
+
+                    item.innerHTML = `
+                        ${thumbCanvas.outerHTML}
+                        <span class="photo-name">${photo.name}</span>
+                        <button class="photo-remove" onclick="app.removePhoto('${photo.id}')">×</button>
+                    `;
+
+                    photoList.appendChild(item);
+                });
+            }
+
+            updateCanvasContainer() {
+                const container = document.getElementById('canvas-container');
+                if (this.state.photos.length > 0) {
+                    container.classList.add('has-images');
+                } else {
+                    container.classList.remove('has-images');
+                }
+            }
+
+            handleDragOver(e) {
+                e.preventDefault();
+                document.getElementById('drop-zone').classList.add('drag-over');
+            }
+
+            handleDragLeave(e) {
+                e.preventDefault();
+                document.getElementById('drop-zone').classList.remove('drag-over');
+            }
+
+            handleDrop(e) {
+                e.preventDefault();
+                document.getElementById('drop-zone').classList.remove('drag-over');
+                this.handleFiles(e.dataTransfer.files);
+            }
+
+            setAspectRatio(preset) {
+                const presets = {
+                    'instagram-square': { width: 1080, height: 1080 },
+                    'instagram-portrait': { width: 1080, height: 1350 },
+                    'instagram-story': { width: 1080, height: 1920 },
+                    'linkedin-post': { width: 1200, height: 627 },
+                    'facebook-post': { width: 1200, height: 630 },
+                    'tiktok': { width: 1080, height: 1920 }
+                };
+
+                if (presets[preset]) {
+                    document.getElementById('canvas-width').value = presets[preset].width;
+                    document.getElementById('canvas-height').value = presets[preset].height;
+                    this.updateCanvasSize();
+
+                    // Update active button
+                    document.querySelectorAll('.aspect-btn').forEach(btn => btn.classList.remove('active'));
+                    document.querySelector(`[data-preset="${preset}"]`).classList.add('active');
+                }
+            }
+
+            setLayout(layout) {
+                this.saveState();
+                this.state.layout = layout;
+                this.render();
+
+                // Update active layout
+                document.querySelectorAll('.layout-option').forEach(option => option.classList.remove('active'));
+                document.querySelector(`[data-layout="${layout}"]`).classList.add('active');
+            }
+
+            updateBackground() {
+                const color = document.getElementById('bg-color').value;
+                const gradient = document.getElementById('bg-gradient').value;
+
+                this.state.background.color = color;
+                this.state.background.gradient = gradient;
+
+                this.render();
+            }
+
+            getLayoutRects(layout, canvasWidth, canvasHeight, photoCount, spacing) {
+                const rects = [];
+                const contentWidth = canvasWidth - spacing * 2;
+                const contentHeight = canvasHeight - spacing * 2;
+
+                switch (layout) {
+                    case 'single':
+                        rects.push({
+                            x: spacing,
+                            y: spacing,
+                            width: contentWidth,
+                            height: contentHeight
+                        });
+                        break;
+
+                    case 'split-h':
+                        const halfWidth = (contentWidth - spacing) / 2;
+                        rects.push(
+                            { x: spacing, y: spacing, width: halfWidth, height: contentHeight },
+                            { x: spacing + halfWidth + spacing, y: spacing, width: halfWidth, height: contentHeight }
+                        );
+                        break;
+
+                    case 'split-v':
+                        const halfHeight = (contentHeight - spacing) / 2;
+                        rects.push(
+                            { x: spacing, y: spacing, width: contentWidth, height: halfHeight },
+                            { x: spacing, y: spacing + halfHeight + spacing, width: contentWidth, height: halfHeight }
+                        );
+                        break;
+
+                    case 'grid-2x2':
+                        const quarterWidth = (contentWidth - spacing) / 2;
+                        const quarterHeight = (contentHeight - spacing) / 2;
+                        rects.push(
+                            { x: spacing, y: spacing, width: quarterWidth, height: quarterHeight },
+                            { x: spacing + quarterWidth + spacing, y: spacing, width: quarterWidth, height: quarterHeight },
+                            { x: spacing, y: spacing + quarterHeight + spacing, width: quarterWidth, height: quarterHeight },
+                            { x: spacing + quarterWidth + spacing, y: spacing + quarterHeight + spacing, width: quarterWidth, height: quarterHeight }
+                        );
+                        break;
+
+                    case 'grid-3x3':
+                        const thirdWidth = (contentWidth - spacing * 2) / 3;
+                        const thirdHeight = (contentHeight - spacing * 2) / 3;
+                        for (let row = 0; row < 3; row++) {
+                            for (let col = 0; col < 3; col++) {
+                                rects.push({
+                                    x: spacing + col * (thirdWidth + spacing),
+                                    y: spacing + row * (thirdHeight + spacing),
+                                    width: thirdWidth,
+                                    height: thirdHeight
+                                });
+                            }
+                        }
+                        break;
+
+                    case 'magazine':
+                        const mainWidth = (contentWidth * 2) / 3;
+                        const sideWidth = contentWidth / 3 - spacing;
+                        const sideHeight = (contentHeight - spacing) / 2;
+                        rects.push(
+                            { x: spacing, y: spacing, width: mainWidth, height: contentHeight },
+                            { x: spacing + mainWidth + spacing, y: spacing, width: sideWidth, height: sideHeight },
+                            { x: spacing + mainWidth + spacing, y: spacing + sideHeight + spacing, width: sideWidth, height: sideHeight }
+                        );
+                        break;
+                }
+
+                return rects;
+            }
+
+            render() {
+                if (!this.ctx || !this.canvas) return;
+
+                // Clear canvas
+                this.ctx.clearRect(0, 0, this.state.canvasWidth, this.state.canvasHeight);
+
+                // Draw background
+                this.drawBackground();
+
+                // Draw photos if any
+                if (this.state.photos.length > 0) {
+                    this.drawPhotos();
+                }
+
+                // Draw texts
+                this.drawTexts();
+
+                // Draw logo
+                this.drawLogo();
+
+                // Update canvas container state
+                this.updateCanvasContainer();
+            }
+
+            drawBackground() {
+                const { color, gradient } = this.state.background;
+
+                if (gradient === 'linear') {
+                    const grad = this.ctx.createLinearGradient(0, 0, this.state.canvasWidth, this.state.canvasHeight);
+                    grad.addColorStop(0, color);
+                    grad.addColorStop(1, this.adjustColor(color, -20));
+                    this.ctx.fillStyle = grad;
+                } else if (gradient === 'radial') {
+                    const centerX = this.state.canvasWidth / 2;
+                    const centerY = this.state.canvasHeight / 2;
+                    const radius = Math.max(this.state.canvasWidth, this.state.canvasHeight) / 2;
+                    const grad = this.ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, radius);
+                    grad.addColorStop(0, color);
+                    grad.addColorStop(1, this.adjustColor(color, -30));
+                    this.ctx.fillStyle = grad;
+                } else {
+                    this.ctx.fillStyle = color;
+                }
+
+                this.ctx.fillRect(0, 0, this.state.canvasWidth, this.state.canvasHeight);
+            }
+
+            drawPhotos() {
+                const rects = this.getLayoutRects(
+                    this.state.layout,
+                    this.state.canvasWidth,
+                    this.state.canvasHeight,
+                    this.state.photos.length,
+                    this.state.spacing
+                );
+
+                this.state.photos.forEach((photo, index) => {
+                    if (index >= rects.length) return;
+
+                    const rect = rects[index];
+                    this.drawPhoto(photo, rect);
+                });
+            }
+
+            drawPhoto(photo, rect) {
+                this.ctx.save();
+
+                // Apply corner radius
+                this.roundRect(rect.x, rect.y, rect.width, rect.height, this.state.cornerRadius);
+                this.ctx.clip();
+
+                // Apply filters
+                const { brightness, contrast, saturation } = this.state.adjustments;
+                this.ctx.filter = `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%)`;
+
+                // Calculate scale to fill the rect
+                const scaleX = rect.width / photo.width;
+                const scaleY = rect.height / photo.height;
+                const scale = Math.max(scaleX, scaleY);
+
+                const scaledWidth = photo.width * scale;
+                const scaledHeight = photo.height * scale;
+
+                const x = rect.x + (rect.width - scaledWidth) / 2;
+                const y = rect.y + (rect.height - scaledHeight) / 2;
+
+                // Draw image
+                this.ctx.drawImage(photo.img, x, y, scaledWidth, scaledHeight);
+
+                this.ctx.restore();
+
+                // Draw border if needed
+                if (this.state.borderWidth > 0) {
+                    this.ctx.strokeStyle = this.state.borderColor || '#000000';
+                    this.ctx.lineWidth = this.state.borderWidth;
+                    this.roundRect(rect.x, rect.y, rect.width, rect.height, this.state.cornerRadius);
+                    this.ctx.stroke();
+                }
+            }
+
+            roundRect(x, y, width, height, radius) {
+                this.ctx.beginPath();
+                this.ctx.moveTo(x + radius, y);
+                this.ctx.lineTo(x + width - radius, y);
+                this.ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+                this.ctx.lineTo(x + width, y + height - radius);
+                this.ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+                this.ctx.lineTo(x + radius, y + height);
+                this.ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+                this.ctx.lineTo(x, y + radius);
+                this.ctx.quadraticCurveTo(x, y, x + radius, y);
+                this.ctx.closePath();
+            }
+
+            adjustColor(color, amount) {
+                const num = parseInt(color.replace("#", ""), 16);
+                const amt = Math.round(2.55 * amount);
+                const R = (num >> 16) + amt;
+                const G = (num >> 8 & 0x00FF) + amt;
+                const B = (num & 0x0000FF) + amt;
+                return "#" + (0x1000000 + (R < 255 ? R < 1 ? 0 : R : 255) * 0x10000 +
+                    (G < 255 ? G < 1 ? 0 : G : 255) * 0x100 +
+                    (B < 255 ? B < 1 ? 0 : B : 255)).toString(16).slice(1);
+            }
+
+            drawTexts() {
+                this.state.texts.forEach(text => {
+                    this.ctx.save();
+                    this.ctx.font = `${text.fontSize}px ${text.fontFamily}`;
+                    this.ctx.fillStyle = text.color;
+                    this.ctx.textAlign = text.textAlign;
+                    this.ctx.textBaseline = 'middle';
+
+                    // Add text shadow for better readability
+                    this.ctx.shadowColor = 'rgba(0, 0, 0, 0.3)';
+                    this.ctx.shadowBlur = 4;
+                    this.ctx.shadowOffsetX = 2;
+                    this.ctx.shadowOffsetY = 2;
+
+                    this.ctx.fillText(text.content, text.x, text.y);
+                    this.ctx.restore();
+                });
+            }
+
+            drawLogo() {
+                if (!this.state.logo) return;
+
+                this.ctx.save();
+                this.ctx.globalAlpha = this.state.logo.opacity;
+                this.ctx.drawImage(
+                    this.state.logo.img,
+                    this.state.logo.x,
+                    this.state.logo.y,
+                    this.state.logo.width,
+                    this.state.logo.height
+                );
+                this.ctx.restore();
+            }
+
+            async exportCollage() {
+                if (this.state.photos.length === 0) {
+                    this.showToast('Please add some photos first', 'error');
+                    return;
+                }
+
+                const format = document.getElementById('export-format').value;
+                const dpr = window.devicePixelRatio || 1;
+
+                // Create high-resolution canvas for export
+                const exportCanvas = document.createElement('canvas');
+                exportCanvas.width = this.state.canvasWidth * 2; // 2x for high quality
+                exportCanvas.height = this.state.canvasHeight * 2;
+                const exportCtx = exportCanvas.getContext('2d');
+                exportCtx.scale(2, 2);
+
+                // Render to export canvas
+                const originalCanvas = this.canvas;
+                const originalCtx = this.ctx;
+                this.canvas = exportCanvas;
+                this.ctx = exportCtx;
+
+                this.render();
+
+                // Restore original canvas
+                this.canvas = originalCanvas;
+                this.ctx = originalCtx;
+
+                // Export
+                let mimeType, quality;
+                switch (format) {
+                    case 'jpeg':
+                        mimeType = 'image/jpeg';
+                        quality = 0.95;
+                        break;
+                    case 'webp':
+                        mimeType = 'image/webp';
+                        quality = 0.95;
+                        break;
+                    default:
+                        mimeType = 'image/png';
+                }
+
+                exportCanvas.toBlob((blob) => {
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `collage-${this.state.canvasWidth}x${this.state.canvasHeight}.${format}`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+
+                    this.showToast('Collage exported successfully!');
+                }, mimeType, quality);
+            }
+
+            saveState() {
+                if (this.state.historyIndex < this.state.history.length - 1) {
+                    this.state.history = this.state.history.slice(0, this.state.historyIndex + 1);
+                }
+
+                this.state.history.push(JSON.stringify({
+                    photos: this.state.photos.map(p => ({ ...p, img: null })), // Don't store image data
+                    layout: this.state.layout,
+                    spacing: this.state.spacing,
+                    cornerRadius: this.state.cornerRadius,
+                    background: { ...this.state.background },
+                    adjustments: { ...this.state.adjustments }
+                }));
+
+                this.state.historyIndex = this.state.history.length - 1;
+
+                // Limit history size
+                if (this.state.history.length > 20) {
+                    this.state.history.shift();
+                    this.state.historyIndex--;
+                }
+
+                this.updateUndoRedoButtons();
+            }
+
+            undo() {
+                if (this.state.historyIndex > 0) {
+                    this.state.historyIndex--;
+                    this.restoreState();
+                }
+            }
+
+            redo() {
+                if (this.state.historyIndex < this.state.history.length - 1) {
+                    this.state.historyIndex++;
+                    this.restoreState();
+                }
+            }
+
+            restoreState() {
+                const stateData = JSON.parse(this.state.history[this.state.historyIndex]);
+
+                // Restore non-photo data
+                this.state.layout = stateData.layout;
+                this.state.spacing = stateData.spacing;
+                this.state.cornerRadius = stateData.cornerRadius;
+                this.state.background = stateData.background;
+                this.state.adjustments = stateData.adjustments;
+
+                // Update UI controls
+                this.updateControlsFromState();
+                this.render();
+                this.updateUndoRedoButtons();
+            }
+
+            updateControlsFromState() {
+                document.getElementById('spacing-slider').value = this.state.spacing;
+                document.getElementById('spacing-value').textContent = this.state.spacing;
+                document.getElementById('radius-slider').value = this.state.cornerRadius;
+                document.getElementById('radius-value').textContent = this.state.cornerRadius;
+                document.getElementById('bg-color').value = this.state.background.color;
+                document.getElementById('bg-gradient').value = this.state.background.gradient;
+                document.getElementById('brightness-slider').value = this.state.adjustments.brightness;
+                document.getElementById('brightness-value').textContent = this.state.adjustments.brightness;
+                document.getElementById('contrast-slider').value = this.state.adjustments.contrast;
+                document.getElementById('contrast-value').textContent = this.state.adjustments.contrast;
+                document.getElementById('saturation-slider').value = this.state.adjustments.saturation;
+                document.getElementById('saturation-value').textContent = this.state.adjustments.saturation;
+
+                // Update active layout
+                document.querySelectorAll('.layout-option').forEach(option => option.classList.remove('active'));
+                document.querySelector(`[data-layout="${this.state.layout}"]`)?.classList.add('active');
+            }
+
+            updateUndoRedoButtons() {
+                document.getElementById('undo-btn').disabled = this.state.historyIndex <= 0;
+                document.getElementById('redo-btn').disabled = this.state.historyIndex >= this.state.history.length - 1;
+            }
+
+            toggleTheme() {
+                this.isDark = !this.isDark;
+                document.documentElement.setAttribute('data-theme', this.isDark ? 'dark' : 'light');
+            }
+
+            handleKeyboard(e) {
+                if (e.ctrlKey || e.metaKey) {
+                    switch (e.key) {
+                        case 'z':
+                            if (e.shiftKey) {
+                                e.preventDefault();
+                                this.redo();
+                            } else {
+                                e.preventDefault();
+                                this.undo();
+                            }
+                            break;
+                        case 'y':
+                            e.preventDefault();
+                            this.redo();
+                            break;
+                        case 's':
+                            e.preventDefault();
+                            this.exportCollage();
+                            break;
+                    }
+                }
+            }
+
+            handleResize() {
+                // Debounce resize handling
+                clearTimeout(this.resizeTimeout);
+                this.resizeTimeout = setTimeout(() => {
+                    this.render();
+                }, 250);
+            }
+
+            showToast(message, type = 'success') {
+                const toast = document.createElement('div');
+                toast.className = `toast ${type}`;
+                toast.textContent = message;
+                document.body.appendChild(toast);
+
+                setTimeout(() => {
+                    toast.remove();
+                }, 3000);
+            }
+
+            // Text and branding functionality
+            addText() {
+                const text = {
+                    id: Date.now() + Math.random(),
+                    content: 'Sample Text',
+                    x: this.state.canvasWidth / 2,
+                    y: this.state.canvasHeight / 2,
+                    fontSize: 24,
+                    fontFamily: 'Arial, sans-serif',
+                    color: '#000000',
+                    textAlign: 'center'
+                };
+
+                this.saveState();
+                this.state.texts.push(text);
+                this.showTextControls();
+                this.render();
+            }
+
+            showTextControls() {
+                document.getElementById('text-controls').style.display = 'block';
+            }
+
+            updateText() {
+                if (this.state.texts.length === 0) return;
+
+                const content = document.getElementById('text-content').value;
+                const fontFamily = document.getElementById('font-family').value;
+                const color = document.getElementById('text-color').value;
+                const fontSize = parseInt(document.getElementById('text-size-slider').value);
+
+                document.getElementById('text-size-value').textContent = fontSize;
+
+                // Update the last added text (simplified)
+                if (this.state.texts.length > 0) {
+                    const lastText = this.state.texts[this.state.texts.length - 1];
+                    lastText.content = content || 'Sample Text';
+                    lastText.fontFamily = fontFamily;
+                    lastText.color = color;
+                    lastText.fontSize = fontSize;
+                    this.render();
+                }
+            }
+
+            async handleLogoUpload(files) {
+                if (files.length === 0) return;
+
+                const file = files[0];
+                if (!file.type.startsWith('image/')) return;
+
+                try {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            this.saveState();
+                            this.state.logo = {
+                                img: img,
+                                x: this.state.canvasWidth - 100,
+                                y: 50,
+                                width: 80,
+                                height: 80 * (img.height / img.width),
+                                opacity: 0.8
+                            };
+                            this.render();
+                        };
+                        img.src = e.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                } catch (error) {
+                    console.error('Error loading logo:', error);
+                    this.showToast('Error loading logo', 'error');
+                }
+            }
+
+            // EXIF orientation handling (simplified)
+            getExifOrientation(file) {
+                return new Promise((resolve) => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        const view = new DataView(e.target.result);
+                        if (view.getUint16(0, false) !== 0xFFD8) return resolve(1);
+
+                        const length = view.byteLength;
+                        let offset = 2;
+
+                        while (offset < length) {
+                            const marker = view.getUint16(offset, false);
+                            offset += 2;
+
+                            if (marker === 0xFFE1) {
+                                const little = view.getUint16(offset + 4, false) === 0x4949;
+                                offset += 6;
+
+                                const tags = view.getUint16(offset, little);
+                                offset += 2;
+
+                                for (let i = 0; i < tags; i++) {
+                                    if (view.getUint16(offset + (i * 12), little) === 0x0112) {
+                                        return resolve(view.getUint16(offset + (i * 12) + 8, little));
+                                    }
+                                }
+                            } else if ((marker & 0xFF00) !== 0xFF00) {
+                                break;
+                            } else {
+                                offset += view.getUint16(offset, false);
+                            }
+                        }
+                        resolve(1);
+                    };
+                    reader.readAsArrayBuffer(file.slice(0, 64 * 1024));
+                });
+            }
+
+            // Preset system
+            savePreset() {
+                const name = prompt('Enter preset name:');
+                if (!name) return;
+
+                const preset = {
+                    layout: this.state.layout,
+                    spacing: this.state.spacing,
+                    cornerRadius: this.state.cornerRadius,
+                    background: { ...this.state.background },
+                    adjustments: { ...this.state.adjustments },
+                    canvasWidth: this.state.canvasWidth,
+                    canvasHeight: this.state.canvasHeight
+                };
+
+                try {
+                    let presets = JSON.parse(localStorage.getItem('collage-presets')) || {};
+                    presets[name] = preset;
+                    localStorage.setItem('collage-presets', JSON.stringify(presets));
+                    this.loadPresetsList();
+                    this.showToast(`Preset "${name}" saved!`);
+                } catch (error) {
+                    console.error('Error saving preset:', error);
+                    this.showToast('Error saving preset', 'error');
+                }
+            }
+
+            loadPresetsList() {
+                const select = document.getElementById('preset-select');
+                select.innerHTML = '<option value="">Load Preset...</option>';
+
+                try {
+                    const presets = JSON.parse(localStorage.getItem('collage-presets')) || {};
+                    Object.keys(presets).forEach(name => {
+                        const option = document.createElement('option');
+                        option.value = name;
+                        option.textContent = name;
+                        select.appendChild(option);
+                    });
+                } catch (error) {
+                    console.error('Error loading presets:', error);
+                }
+            }
+
+            loadPreset() {
+                const select = document.getElementById('preset-select');
+                const name = select.value;
+                if (!name) return;
+
+                try {
+                    const presets = JSON.parse(localStorage.getItem('collage-presets')) || {};
+                    const preset = presets[name];
+                    if (!preset) return;
+
+                    this.saveState();
+
+                    // Apply preset
+                    this.state.layout = preset.layout;
+                    this.state.spacing = preset.spacing;
+                    this.state.cornerRadius = preset.cornerRadius;
+                    this.state.background = preset.background;
+                    this.state.adjustments = preset.adjustments;
+                    this.state.canvasWidth = preset.canvasWidth;
+                    this.state.canvasHeight = preset.canvasHeight;
+
+                    // Update UI
+                    document.getElementById('canvas-width').value = preset.canvasWidth;
+                    document.getElementById('canvas-height').value = preset.canvasHeight;
+                    this.updateControlsFromState();
+                    this.updateCanvasSize();
+                    this.render();
+
+                    this.showToast(`Preset "${name}" loaded!`);
+                } catch (error) {
+                    console.error('Error loading preset:', error);
+                    this.showToast('Error loading preset', 'error');
+                }
+            }
+
+            deletePreset() {
+                const select = document.getElementById('preset-select');
+                const name = select.value;
+                if (!name) return;
+
+                if (!confirm(`Delete preset "${name}"?`)) return;
+
+                try {
+                    let presets = JSON.parse(localStorage.getItem('collage-presets')) || {};
+                    delete presets[name];
+                    localStorage.setItem('collage-presets', JSON.stringify(presets));
+                    this.loadPresetsList();
+                    this.showToast(`Preset "${name}" deleted!`);
+                } catch (error) {
+                    console.error('Error deleting preset:', error);
+                    this.showToast('Error deleting preset', 'error');
+                }
+            }
+
+            resetToDefault() {
+                if (!confirm('Are you sure you want to start over? This will clear all photos, text, and settings.')) {
+                    return;
+                }
+
+                // Reset state to initial values
+                this.state = {
+                    photos: [],
+                    texts: [],
+                    logo: null,
+                    layout: 'single',
+                    canvasWidth: 1080,
+                    canvasHeight: 1080,
+                    spacing: 24,
+                    cornerRadius: 20,
+                    background: {
+                        color: '#f8fafc',
+                        gradient: 'none',
+                        gradientColor1: '#f8fafc',
+                        gradientColor2: '#e2e8f0'
+                    },
+                    adjustments: {
+                        brightness: 100,
+                        contrast: 100,
+                        saturation: 100
+                    },
+                    history: [],
+                    historyIndex: -1
+                };
+
+                // Reset UI controls to default values
+                document.getElementById('canvas-width').value = 1080;
+                document.getElementById('canvas-height').value = 1080;
+                document.getElementById('spacing-slider').value = 24;
+                document.getElementById('spacing-value').textContent = 24;
+                document.getElementById('radius-slider').value = 20;
+                document.getElementById('radius-value').textContent = 20;
+                document.getElementById('bg-color').value = '#f8fafc';
+                document.getElementById('bg-gradient').value = 'none';
+                document.getElementById('brightness-slider').value = 100;
+                document.getElementById('brightness-value').textContent = 100;
+                document.getElementById('contrast-slider').value = 100;
+                document.getElementById('contrast-value').textContent = 100;
+                document.getElementById('saturation-slider').value = 100;
+                document.getElementById('saturation-value').textContent = 100;
+                document.getElementById('text-content').value = '';
+                document.getElementById('text-size-slider').value = 24;
+                document.getElementById('text-size-value').textContent = 24;
+                document.getElementById('font-family').selectedIndex = 0;
+                document.getElementById('text-color').value = '#000000';
+                document.getElementById('export-format').selectedIndex = 0;
+                document.getElementById('preset-select').selectedIndex = 0;
+
+                // Reset active selections
+                document.querySelectorAll('.aspect-btn').forEach(btn => btn.classList.remove('active'));
+                document.querySelector('[data-preset="instagram-square"]').classList.add('active');
+                document.querySelectorAll('.layout-option').forEach(option => option.classList.remove('active'));
+                document.querySelector('[data-layout="single"]').classList.add('active');
+
+                // Hide text controls
+                document.getElementById('text-controls').style.display = 'none';
+                document.getElementById('magic-variations').style.display = 'none';
+
+                // Clear photo list and file inputs
+                document.getElementById('photo-list').innerHTML = '';
+                document.getElementById('file-input').value = '';
+                document.getElementById('logo-input').value = '';
+
+                // Re-setup canvas and render
+                this.updateCanvasSize();
+                this.render();
+                this.updateUndoRedoButtons();
+
+                this.showToast('Reset to default settings!');
+            }
+
+            // Magic design generation
+            generateMagicDesigns() {
+                if (this.state.photos.length === 0) {
+                    this.showToast('Please add some photos first to generate magic designs!', 'error');
+                    return;
+                }
+
+                const photoCount = this.state.photos.length;
+                const magicVariations = this.getMagicVariations(photoCount);
+
+                this.displayMagicVariations(magicVariations);
+                this.showToast(`Generated ${magicVariations.length} magic variations for ${photoCount} photo${photoCount > 1 ? 's' : ''}!`);
+            }
+
+            getMagicVariations(photoCount) {
+                const variations = [];
+                const colors = ['#6366f1', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b', '#ef4444'];
+                const gradients = ['linear', 'radial', 'none'];
+
+                if (photoCount === 1) {
+                    variations.push(
+                        {
+                            name: 'Minimal Focus',
+                            description: 'Clean design with subtle shadows',
+                            layout: 'single',
+                            spacing: 40,
+                            cornerRadius: 25,
+                            background: { color: '#f8fafc', gradient: 'none' },
+                            adjustments: { brightness: 105, contrast: 110, saturation: 95 }
+                        },
+                        {
+                            name: 'Bold Frame',
+                            description: 'Strong borders with gradient background',
+                            layout: 'single',
+                            spacing: 20,
+                            cornerRadius: 15,
+                            background: { color: colors[0], gradient: 'linear' },
+                            adjustments: { brightness: 100, contrast: 120, saturation: 110 }
+                        },
+                        {
+                            name: 'Soft Glow',
+                            description: 'Rounded corners with radial gradient',
+                            layout: 'single',
+                            spacing: 35,
+                            cornerRadius: 40,
+                            background: { color: colors[2], gradient: 'radial' },
+                            adjustments: { brightness: 110, contrast: 95, saturation: 105 }
+                        }
+                    );
+                } else if (photoCount === 2) {
+                    variations.push(
+                        {
+                            name: 'Side by Side',
+                            description: 'Horizontal split with balanced spacing',
+                            layout: 'split-h',
+                            spacing: 15,
+                            cornerRadius: 20,
+                            background: { color: colors[1], gradient: 'linear' },
+                            adjustments: { brightness: 105, contrast: 105, saturation: 100 }
+                        },
+                        {
+                            name: 'Top & Bottom',
+                            description: 'Vertical split with gradient flow',
+                            layout: 'split-v',
+                            spacing: 20,
+                            cornerRadius: 25,
+                            background: { color: colors[3], gradient: 'radial' },
+                            adjustments: { brightness: 100, contrast: 115, saturation: 105 }
+                        },
+                        {
+                            name: 'Dynamic Duo',
+                            description: 'Tight spacing with vibrant background',
+                            layout: 'split-h',
+                            spacing: 8,
+                            cornerRadius: 30,
+                            background: { color: colors[4], gradient: 'none' },
+                            adjustments: { brightness: 110, contrast: 100, saturation: 115 }
+                        }
+                    );
+                } else if (photoCount >= 3 && photoCount <= 4) {
+                    variations.push(
+                        {
+                            name: 'Grid Perfect',
+                            description: '2×2 grid with equal spacing',
+                            layout: 'grid-2x2',
+                            spacing: 12,
+                            cornerRadius: 15,
+                            background: { color: colors[0], gradient: 'linear' },
+                            adjustments: { brightness: 100, contrast: 110, saturation: 100 }
+                        },
+                        {
+                            name: 'Magazine Style',
+                            description: 'One large, others small',
+                            layout: 'magazine',
+                            spacing: 18,
+                            cornerRadius: 22,
+                            background: { color: colors[5], gradient: 'radial' },
+                            adjustments: { brightness: 105, contrast: 105, saturation: 95 }
+                        },
+                        {
+                            name: 'Tight Mosaic',
+                            description: 'Minimal gaps, maximum impact',
+                            layout: 'grid-2x2',
+                            spacing: 6,
+                            cornerRadius: 35,
+                            background: { color: colors[2], gradient: 'none' },
+                            adjustments: { brightness: 108, contrast: 95, saturation: 110 }
+                        }
+                    );
+                } else {
+                    variations.push(
+                        {
+                            name: 'Gallery Grid',
+                            description: '3×3 balanced composition',
+                            layout: 'grid-3x3',
+                            spacing: 10,
+                            cornerRadius: 12,
+                            background: { color: colors[1], gradient: 'linear' },
+                            adjustments: { brightness: 100, contrast: 105, saturation: 100 }
+                        },
+                        {
+                            name: 'Artistic Flow',
+                            description: 'Magazine layout with flair',
+                            layout: 'magazine',
+                            spacing: 15,
+                            cornerRadius: 25,
+                            background: { color: colors[3], gradient: 'radial' },
+                            adjustments: { brightness: 110, contrast: 100, saturation: 105 }
+                        },
+                        {
+                            name: 'Compact Collage',
+                            description: 'Tight grid, bold colors',
+                            layout: 'grid-3x3',
+                            spacing: 5,
+                            cornerRadius: 20,
+                            background: { color: colors[4], gradient: 'none' },
+                            adjustments: { brightness: 105, contrast: 115, saturation: 108 }
+                        }
+                    );
+                }
+
+                return variations;
+            }
+
+            displayMagicVariations(variations) {
+                const container = document.getElementById('magic-options');
+                const variationsDiv = document.getElementById('magic-variations');
+
+                container.innerHTML = '';
+
+                variations.forEach((variation, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'magic-variation';
+                    item.dataset.variationIndex = index;
+
+                    // Create preview boxes based on layout
+                    const previewBoxes = this.getLayoutPreview(variation.layout);
+
+                    item.innerHTML = `
+                        <div class="magic-variation-name">${variation.name}</div>
+                        <div class="magic-variation-desc">${variation.description}</div>
+                        <div class="magic-variation-preview">${previewBoxes}</div>
+                    `;
+
+                    item.addEventListener('click', () => this.applyMagicVariation(variation, item));
+                    container.appendChild(item);
+                });
+
+                variationsDiv.style.display = 'block';
+            }
+
+            getLayoutPreview(layout) {
+                const box = '<div class="magic-preview-box"></div>';
+                switch (layout) {
+                    case 'single': return box;
+                    case 'split-h': return box + box;
+                    case 'split-v': return '<div style="display: flex; flex-direction: column; gap: 2px;">' + box + box + '</div>';
+                    case 'grid-2x2': return '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2px;">' + box + box + box + box + '</div>';
+                    case 'grid-3x3': return '<div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px;">' + box.repeat(9) + '</div>';
+                    case 'magazine': return '<div style="display: flex; gap: 2px;"><div style="width: 16px; height: 16px; background: var(--accent); border-radius: 2px;"></div><div style="display: flex; flex-direction: column; gap: 2px;">' + box + box + '</div></div>';
+                    default: return box;
+                }
+            }
+
+            applyMagicVariation(variation, element) {
+                this.saveState();
+
+                // Clear active magic variation
+                document.querySelectorAll('.magic-variation').forEach(item => item.classList.remove('active'));
+                element.classList.add('active');
+
+                // Apply the magic design
+                this.state.layout = variation.layout;
+                this.state.spacing = variation.spacing;
+                this.state.cornerRadius = variation.cornerRadius;
+                this.state.background = variation.background;
+                this.state.adjustments = variation.adjustments;
+
+                // Update UI controls
+                this.updateControlsFromState();
+                this.render();
+
+                // Update active layout
+                document.querySelectorAll('.layout-option').forEach(option => option.classList.remove('active'));
+                document.querySelector(`[data-layout="${variation.layout}"]`).classList.add('active');
+
+                this.showToast(`Applied "${variation.name}" magic design!`);
+            }
+        }
+
+        // Initialize the application
+        let app;
+        document.addEventListener('DOMContentLoaded', () => {
+            app = new CollageApp();
+        });
+    </script>
+</body>
+</html>
