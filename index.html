@@ -155,6 +155,7 @@
             max-height: 70vh;
             border-radius: var(--radius);
             box-shadow: var(--shadow-lg);
+            cursor: pointer;
         }
 
         /* Panel styles */
@@ -824,6 +825,13 @@
                         </div>
                         <label>Size: <span id="text-size-value">24</span>px</label>
                         <input type="range" class="slider" id="text-size-slider" min="12" max="72" value="24">
+                        <button class="btn btn-secondary" id="delete-text-btn" style="margin-top: 0.5rem;">
+                            <svg class="icon" viewBox="0 0 24 24">
+                                <polyline points="3,6 5,6 21,6"/>
+                                <path d="m19,6v14a2,2 0 0,1 -2,2H7a2,2 0 0,1 -2,-2V6m3,0V4a2,2 0 0,1 2,-2h4a2,2 0 0,1 2,2v2"/>
+                            </svg>
+                            Delete Selected Text
+                        </button>
                     </div>
                 </div>
 
@@ -917,6 +925,11 @@
                 this.ctx = this.canvas.getContext('2d');
                 this.isDark = false;
 
+                // Text dragging state
+                this.selectedTextId = null;
+                this.isDragging = false;
+                this.dragOffset = { x: 0, y: 0 };
+
                 this.init();
             }
 
@@ -986,6 +999,12 @@
                 // Window resize
                 window.addEventListener('resize', this.handleResize.bind(this));
 
+                // Canvas interaction for text dragging
+                this.canvas.addEventListener('mousedown', this.handleCanvasMouseDown.bind(this));
+                this.canvas.addEventListener('mousemove', this.handleCanvasMouseMove.bind(this));
+                this.canvas.addEventListener('mouseup', this.handleCanvasMouseUp.bind(this));
+                this.canvas.addEventListener('mouseleave', this.handleCanvasMouseUp.bind(this));
+
                 // Text and branding
                 document.getElementById('add-text-btn').addEventListener('click', this.addText.bind(this));
                 document.getElementById('logo-input').addEventListener('change', (e) => this.handleLogoUpload(e.target.files));
@@ -993,6 +1012,7 @@
                 document.getElementById('font-family').addEventListener('change', this.updateText.bind(this));
                 document.getElementById('text-color').addEventListener('input', this.updateText.bind(this));
                 document.getElementById('text-size-slider').addEventListener('input', this.updateText.bind(this));
+                document.getElementById('delete-text-btn').addEventListener('click', this.deleteSelectedText.bind(this));
 
                 // Presets
                 document.getElementById('save-preset-btn').addEventListener('click', this.savePreset.bind(this));
@@ -1420,6 +1440,34 @@
                     this.ctx.shadowOffsetY = 2;
 
                     this.ctx.fillText(text.content, text.x, text.y);
+
+                    // Draw selection indicator for selected text
+                    if (text.id === this.selectedTextId) {
+                        this.ctx.shadowColor = 'transparent';
+                        this.ctx.shadowBlur = 0;
+                        this.ctx.shadowOffsetX = 0;
+                        this.ctx.shadowOffsetY = 0;
+
+                        const metrics = this.ctx.measureText(text.content);
+                        const textWidth = metrics.width;
+                        const textHeight = text.fontSize;
+
+                        // Draw selection box
+                        this.ctx.strokeStyle = '#6366f1';
+                        this.ctx.lineWidth = 2;
+                        this.ctx.setLineDash([5, 5]);
+
+                        const padding = 8;
+                        this.ctx.strokeRect(
+                            text.x - textWidth / 2 - padding,
+                            text.y - textHeight / 2 - padding,
+                            textWidth + padding * 2,
+                            textHeight + padding * 2
+                        );
+
+                        this.ctx.setLineDash([]);
+                    }
+
                     this.ctx.restore();
                 });
             }
@@ -1656,13 +1704,19 @@
 
                 document.getElementById('text-size-value').textContent = fontSize;
 
-                // Update the last added text (simplified)
-                if (this.state.texts.length > 0) {
-                    const lastText = this.state.texts[this.state.texts.length - 1];
-                    lastText.content = content || 'Sample Text';
-                    lastText.fontFamily = fontFamily;
-                    lastText.color = color;
-                    lastText.fontSize = fontSize;
+                // Update the selected text or the last added text
+                let targetText;
+                if (this.selectedTextId) {
+                    targetText = this.state.texts.find(t => t.id === this.selectedTextId);
+                } else if (this.state.texts.length > 0) {
+                    targetText = this.state.texts[this.state.texts.length - 1];
+                }
+
+                if (targetText) {
+                    targetText.content = content || 'Sample Text';
+                    targetText.fontFamily = fontFamily;
+                    targetText.color = color;
+                    targetText.fontSize = fontSize;
                     this.render();
                 }
             }
@@ -1835,6 +1889,28 @@
                 }
             }
 
+            deleteSelectedText() {
+                if (!this.selectedTextId) {
+                    this.showToast('Please select a text to delete first', 'error');
+                    return;
+                }
+
+                this.saveState();
+                this.state.texts = this.state.texts.filter(t => t.id !== this.selectedTextId);
+                this.selectedTextId = null;
+
+                // Hide text controls if no texts remain
+                if (this.state.texts.length === 0) {
+                    document.getElementById('text-controls').style.display = 'none';
+                } else {
+                    // Clear the text controls
+                    document.getElementById('text-content').value = '';
+                }
+
+                this.render();
+                this.showToast('Text deleted!');
+            }
+
             resetToDefault() {
                 if (!confirm('Are you sure you want to start over? This will clear all photos, text, and settings.')) {
                     return;
@@ -1894,9 +1970,10 @@
                 document.querySelectorAll('.layout-option').forEach(option => option.classList.remove('active'));
                 document.querySelector('[data-layout="single"]').classList.add('active');
 
-                // Hide text controls
+                // Hide text controls and clear selection
                 document.getElementById('text-controls').style.display = 'none';
                 document.getElementById('magic-variations').style.display = 'none';
+                this.selectedTextId = null;
 
                 // Clear photo list and file inputs
                 document.getElementById('photo-list').innerHTML = '';
@@ -2118,6 +2195,107 @@
                 document.querySelector(`[data-layout="${variation.layout}"]`).classList.add('active');
 
                 this.showToast(`Applied "${variation.name}" magic design!`);
+            }
+
+            // Canvas interaction methods for text dragging
+            getCanvasCoordinates(event) {
+                const rect = this.canvas.getBoundingClientRect();
+                const scaleX = this.state.canvasWidth / rect.width;
+                const scaleY = this.state.canvasHeight / rect.height;
+
+                return {
+                    x: (event.clientX - rect.left) * scaleX,
+                    y: (event.clientY - rect.top) * scaleY
+                };
+            }
+
+            getTextAt(x, y) {
+                // Check if click position is over any text
+                this.ctx.save();
+
+                for (let i = this.state.texts.length - 1; i >= 0; i--) {
+                    const text = this.state.texts[i];
+                    this.ctx.font = `${text.fontSize}px ${text.fontFamily}`;
+
+                    const metrics = this.ctx.measureText(text.content);
+                    const textWidth = metrics.width;
+                    const textHeight = text.fontSize;
+
+                    // Create a bounding box around the text
+                    const padding = 10;
+                    const left = text.x - textWidth / 2 - padding;
+                    const right = text.x + textWidth / 2 + padding;
+                    const top = text.y - textHeight / 2 - padding;
+                    const bottom = text.y + textHeight / 2 + padding;
+
+                    if (x >= left && x <= right && y >= top && y <= bottom) {
+                        this.ctx.restore();
+                        return text;
+                    }
+                }
+
+                this.ctx.restore();
+                return null;
+            }
+
+            handleCanvasMouseDown(event) {
+                if (this.state.texts.length === 0) return;
+
+                const coords = this.getCanvasCoordinates(event);
+                const clickedText = this.getTextAt(coords.x, coords.y);
+
+                if (clickedText) {
+                    this.selectedTextId = clickedText.id;
+                    this.isDragging = true;
+                    this.dragOffset = {
+                        x: coords.x - clickedText.x,
+                        y: coords.y - clickedText.y
+                    };
+
+                    // Update text controls to show this text's properties
+                    document.getElementById('text-content').value = clickedText.content;
+                    document.getElementById('font-family').value = clickedText.fontFamily;
+                    document.getElementById('text-color').value = clickedText.color;
+                    document.getElementById('text-size-slider').value = clickedText.fontSize;
+                    document.getElementById('text-size-value').textContent = clickedText.fontSize;
+
+                    this.canvas.style.cursor = 'grabbing';
+                    this.render();
+                } else {
+                    this.selectedTextId = null;
+                }
+            }
+
+            handleCanvasMouseMove(event) {
+                if (!this.isDragging || !this.selectedTextId) {
+                    // Check if hovering over text to show grab cursor
+                    const coords = this.getCanvasCoordinates(event);
+                    const hoveredText = this.getTextAt(coords.x, coords.y);
+                    this.canvas.style.cursor = hoveredText ? 'grab' : 'default';
+                    return;
+                }
+
+                const coords = this.getCanvasCoordinates(event);
+                const text = this.state.texts.find(t => t.id === this.selectedTextId);
+
+                if (text) {
+                    text.x = coords.x - this.dragOffset.x;
+                    text.y = coords.y - this.dragOffset.y;
+
+                    // Keep text within canvas bounds
+                    text.x = Math.max(50, Math.min(this.state.canvasWidth - 50, text.x));
+                    text.y = Math.max(30, Math.min(this.state.canvasHeight - 30, text.y));
+
+                    this.render();
+                }
+            }
+
+            handleCanvasMouseUp(event) {
+                if (this.isDragging) {
+                    this.saveState();
+                    this.isDragging = false;
+                    this.canvas.style.cursor = 'default';
+                }
             }
         }
 
